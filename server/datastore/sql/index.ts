@@ -9,24 +9,20 @@ export class SqlDataStore implements DataStore{
 
   public async openDb(dbPath: string) {
     // open the database
-    try {
       this.db = await sqliteOpen({
         filename: dbPath,
         driver: sqlite3.Database,
         mode: sqlite3.OPEN_READWRITE,
       });
-      
+    
+      this.db.run('PRAGMA foreign_keys = ON;');
+        
       await this.db.migrate({
       migrationsPath: path.join(__dirname, 'migrations'),
     });
     
-    } catch (e) {
-      
-      process.exit(1);
-    }
+    return this;
   }
-  
-  
   
   private users: User[] = [];
   private posts: Post[] = [];
@@ -45,11 +41,10 @@ export class SqlDataStore implements DataStore{
   }
   
   listPosts(): Promise<Post[]>{
-    return Promise.resolve(this.posts);
+    return this.db.all<Post[]>('SELECT * FROM posts')
   }
-  createPost(post: Post): Promise<void>{
-    this.posts.push(post)
-    return Promise.resolve();
+  async createPost(post: Post): Promise<void>{
+    await this.db.run('INSERT INTO posts () VALUES (id,title,url,postedAt,userId)',post.id,post.title,post.url,post.postedAt,post.userId)
   }
   getPost(id: string): Promise<Post | undefined>{
     return Promise.resolve(this.posts.find(p => p.id === id));

@@ -26,19 +26,16 @@ class SqlDataStore {
     openDb(dbPath) {
         return __awaiter(this, void 0, void 0, function* () {
             // open the database
-            try {
-                this.db = yield (0, sqlite_1.open)({
-                    filename: dbPath,
-                    driver: sqlite3_1.default.Database,
-                    mode: sqlite3_1.default.OPEN_READWRITE,
-                });
-                yield this.db.migrate({
-                    migrationsPath: path_1.default.join(__dirname, 'migrations'),
-                });
-            }
-            catch (e) {
-                process.exit(1);
-            }
+            this.db = yield (0, sqlite_1.open)({
+                filename: dbPath,
+                driver: sqlite3_1.default.Database,
+                mode: sqlite3_1.default.OPEN_READWRITE,
+            });
+            this.db.run('PRAGMA foreign_keys = ON;');
+            yield this.db.migrate({
+                migrationsPath: path_1.default.join(__dirname, 'migrations'),
+            });
+            return this;
         });
     }
     createUser(user) {
@@ -53,11 +50,12 @@ class SqlDataStore {
         return Promise.resolve(this.users.find(u => u.userName === userName));
     }
     listPosts() {
-        return Promise.resolve(this.posts);
+        return this.db.all('SELECT * FROM posts');
     }
     createPost(post) {
-        this.posts.push(post);
-        return Promise.resolve();
+        return __awaiter(this, void 0, void 0, function* () {
+            yield this.db.run('INSERT INTO posts () VALUES (id,title,url,postedAt,userId)', post.id, post.title, post.url, post.postedAt, post.userId);
+        });
     }
     getPost(id) {
         return Promise.resolve(this.posts.find(p => p.id === id));
