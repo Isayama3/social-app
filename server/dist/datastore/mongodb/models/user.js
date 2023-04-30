@@ -48,5 +48,9 @@ const UserSchema = new mongoose_1.Schema({
         required: true,
         min: 8
     },
+    posts: [{
+            type: mongoose_1.default.Schema.Types.ObjectId,
+            ref: "Post"
+        }]
 }, { timestamps: true });
 exports.default = mongoose_1.default.model('User', UserSchema);
