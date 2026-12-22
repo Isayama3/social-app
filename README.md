@@ -8,7 +8,7 @@ The storage layer sits behind a set of DAO interfaces, so handlers never talk to
 
 - Sign up and sign in with email or username
 - JWT authentication (tokens last 15 days)
-- Create, list, view and delete posts
+- Create, list and view posts, and delete your own
 - Comment on posts
 - Security headers, CORS and response compression through `helmet`, `cors` and `compression`
 
@@ -20,47 +20,43 @@ The storage layer sits behind a set of DAO interfaces, so handlers never talk to
 | Web framework | Express 4 |
 | Database | MongoDB with Mongoose |
 | Authentication | `jsonwebtoken`, PBKDF2 password hashing (Node `crypto`) |
+| Tests | Vitest, Supertest |
 
 ## Getting started
 
 ### Prerequisites
 
 - Node.js and npm (setup checked on Node 22)
-- A MongoDB Atlas cluster
+- Docker, or your own MongoDB database
 
 ### Installation
 
 ```bash
 git clone https://github.com/Isayama3/social-app.git
-cd social-app/server
+cd social-app
+docker compose up -d      # starts MongoDB on port 27017
+cd server
 npm install
 ```
 
 ### Configuration
 
-Create a `.env` file inside `server/`:
+Copy `.env.example` to `.env` inside `server/` and fill it in:
 
 ```env
-NODE_ENV=production
 APP_PORT=3000
-
-MONGO_DB_USER=your_atlas_user
-MONGO_DB_PASSWORD=your_atlas_password
-
+MONGO_URL=mongodb://127.0.0.1:27017/social-app
 JWT_SECRET=a_long_random_string
 PASSWORD_SALT=another_long_random_string
 ```
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `MONGO_DB_USER` | Yes | MongoDB Atlas username |
-| `MONGO_DB_PASSWORD` | Yes | MongoDB Atlas password, URL-encoded if it has special characters |
 | `JWT_SECRET` | Yes | Secret used to sign tokens |
 | `PASSWORD_SALT` | Yes | Salt used to hash passwords. Changing it invalidates every existing password |
+| `MONGO_URL` | No | MongoDB connection string. Defaults to `mongodb://127.0.0.1:27017/social-app` |
 | `APP_PORT` | No | Port to listen on. Defaults to `3000` |
-| `NODE_ENV` | No | `local` selects the local cluster URL; any other value selects the main one |
-
-The Atlas cluster hosts are hardcoded in `server/config/config.ts`. To use your own cluster, replace the host in `MONGO_URL` (and in `MONGO_URL_LOCAL` if you use `NODE_ENV=local`).
+| `NODE_ENV` | No | Read by Express. Use `production` when deployed |
 
 ### Run
 
@@ -68,12 +64,27 @@ The Atlas cluster hosts are hardcoded in `server/config/config.ts`. To use your 
 npm start
 ```
 
-This compiles the project, then starts the server with `nodemon`. Check that it is up:
+This runs the TypeScript source and restarts when a file changes. Check that it is up:
 
 ```bash
 curl http://localhost:3000/healthz
 # {"status":"ok"}
 ```
+
+### Test
+
+```bash
+npm run typecheck
+npm test
+```
+
+The tests cover signup, signin and posts. They use the in-memory datastore, so they need no database. To run the same tests against MongoDB, set `TEST_MONGO_URL`. **The tests empty that database**, so use one only for testing:
+
+```bash
+TEST_MONGO_URL=mongodb://127.0.0.1:27017/social-app-test npm test
+```
+
+GitHub Actions runs the type check, the build and both test runs on every push.
 
 ## API
 
@@ -88,11 +99,11 @@ Authorization: Bearer <jwt>
 | GET | `/healthz` | No | | Health check |
 | POST | `/v1/signup` | No | `firstName`, `lastName`, `username`, `email`, `password` | Create an account, returns a `jwt` |
 | POST | `/v1/signin` | No | `login` (email or username), `password` | Returns the `user` and a `jwt` |
-| GET | `/v1/users` | Yes | | List users |
+| GET | `/v1/users` | Yes | | List users, without password hashes |
 | GET | `/v1/posts` | Yes | | List posts |
 | GET | `/v1/post` | Yes | `postId` (query string) | Get one post |
 | POST | `/v1/post` | Yes | `title`, `url` | Create a post |
-| POST | `/v1/delete-post` | Yes | `id` | Delete a post |
+| POST | `/v1/delete-post` | Yes | `id` | Delete one of your own posts |
 | POST | `/v1/comment` | Yes | `postId`, `comment` | Comment on a post |
 
 ### Example
@@ -113,20 +124,23 @@ curl -X POST http://localhost:3000/v1/post \
 ## Project structure
 
 ```
+docker-compose.yml  MongoDB for local use
 server/
 ├── api-types/      Request and response types for each endpoint
 ├── config/         Environment configuration
 ├── datastore/
 │   ├── dao/        Interfaces every datastore implements
 │   ├── mongodb/    MongoDB implementation (active)
-│   ├── memorydb/   In-memory implementation
+│   ├── memorydb/   In-memory implementation (used in tests)
 │   ├── mysql/      MySQL implementation (incomplete)
 │   └── sql/        SQLite implementation (incomplete)
 ├── handlers/       Request handlers
 ├── interfaces/     Domain models
 ├── middlewares/    Authentication, logging and error handling
 ├── routes/         Route definitions
+├── tests/          API tests
 ├── types/          Shared types
+├── app.ts          Express app, without a database or a port
 ├── auth.ts         JWT signing and verification
 └── server.ts       Entry point
 ```
@@ -134,7 +148,7 @@ server/
 ### Adding a datastore
 
 1. Create a class that implements the `DataStore` interface from `server/datastore/index.ts`.
-2. Assign an instance of it to `db` in `initDb()`.
+2. Pass an instance of it to `initDb()` in `server/server.ts`.
 
 `server.ts` currently connects to MongoDB before it starts, so remove that call if your datastore does not need it.
 
@@ -144,4 +158,8 @@ This project is in development. Known gaps:
 
 - Handlers exist for likes, listing comments and deleting comments, but they have no routes yet.
 - The MySQL and SQLite datastores are only partly implemented.
-- There are no automated tests.
+- Passwords are hashed with one shared salt instead of one per user.
+
+## License
+
+[MIT](LICENSE)

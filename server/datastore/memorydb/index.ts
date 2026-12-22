@@ -1,6 +1,7 @@
 import {DataStore} from "../"
 import {IUser,IPost,ILike,IComment,IPostDoc} from '../../interfaces';
 import {GetUserType,GetPostType} from "../../types";
+import crypto from 'crypto';
 import {signJwt} from '../../auth';
 
 export class InMemoryDataStore implements DataStore{
@@ -34,7 +35,7 @@ export class InMemoryDataStore implements DataStore{
     return Promise.resolve(this.posts);
   }
   createPost(post: IPost): Promise<void>{
-    this.posts.push(post)
+    this.posts.push({...post, id: crypto.randomUUID()})
     return Promise.resolve();
   }
   getPost(id: string): Promise<GetPostType>{
@@ -58,7 +59,7 @@ export class InMemoryDataStore implements DataStore{
     return Promise.resolve(this.comments);
   }
   createComment(comment: IComment): Promise<void>{
-    this.comments.push(comment)
+    this.comments.push({...comment, id: crypto.randomUUID()})
     return Promise.resolve();
   }
   deleteComment(id: string): Promise<void>{
@@ -66,7 +67,7 @@ export class InMemoryDataStore implements DataStore{
     if(index === -1){
       return Promise.resolve();
     }
-    this.comments.splice(index,11)
+    this.comments.splice(index,1)
     return Promise.resolve();
   }
   

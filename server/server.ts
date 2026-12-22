@@ -1,51 +1,26 @@
-import express,{Application, RequestHandler,ErrorRequestHandler} from 'express';
-import dotenv from 'dotenv';
-import {initDb} from './datastore';
 import mongoose from 'mongoose';
 import config from './config/config';
-import helmet from "helmet";
-import compression from "compression";
-import cors from "cors";
-import {requestLoggerMiddleware,errHandler} from './middlewares';
-import router from "./routes";
-// initDb()
-mongoose.connect(config.mongo.url, { retryWrites: true, w: 'majority' })
-  .then(() => {
-      console.log(`Running on ENV = ${process.env.NODE_ENV}`);
-      console.log('Connected to mongoDB.');
-      
-      startServer();
-  })
-  .catch((error) => {
-      console.log('Unable to connect.');
-      console.log(error);
-      process.exit(1);
-});
+import {createApp} from './app';
+import {initDb} from './datastore';
 
-const startServer = async ()=>{
-  // init database object
+async function startServer() {
+  for (const name of ['JWT_SECRET', 'PASSWORD_SALT']) {
+    if (!process.env[name]) {
+      throw new Error(`Missing ${name}`);
+    }
+  }
+
+  await mongoose.connect(config.mongo.url, { retryWrites: true, w: 'majority' });
+  console.log('Connected to MongoDB.');
+
   initDb();
-  
-  const app: Application = express();
-  
-  // Helmet is used to secure this app by configuring the http-header
-  app.use(helmet());
 
-  // compression is used to compresss res
-  app.use(compression());
-  
-  // cors prevents other websites or domains from accessing your web resources directly from the browser.
-  app.use(cors())
-  
-  // parse url encoded request body
-  app.use(express.json());
-  
-  app.use(requestLoggerMiddleware);
-  
-  // routes
-  app.use(router)
-  
-  app.use(errHandler)
-  
-  app.listen(process.env.APP_PORT || 3000); 
+  createApp().listen(config.server.port, () => {
+    console.log(`Listening on port ${config.server.port}`);
+  });
 }
+
+startServer().catch((error) => {
+  console.error('Unable to start.', error);
+  process.exit(1);
+});
