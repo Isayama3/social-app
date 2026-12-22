@@ -26,7 +26,7 @@ The storage layer sits behind a set of DAO interfaces, so handlers never talk to
 
 ### Prerequisites
 
-- Node.js and npm (setup checked on Node 22)
+- Node.js 22.12 or newer, and npm. `npm start` uses Node's built-in `--watch` mode
 - Docker, or your own MongoDB database
 
 ### Installation
