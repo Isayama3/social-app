@@ -25,7 +25,7 @@ export class MongoDataStore implements DataStore{
 
   async createUser(user: IUser): Promise<string>{
     const createdUser = await User.create(user);
-    const jwt = await signJwt({userId: createdUser._id});
+    const jwt = await signJwt({userId: createdUser._id.toString()});
     return Promise.resolve(jwt);
   }
   async getUserByEmail(email: string): Promise<GetUserType>{
