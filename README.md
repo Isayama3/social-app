@@ -131,9 +131,7 @@ server/
 ├── datastore/
 │   ├── dao/        Interfaces every datastore implements
 │   ├── mongodb/    MongoDB implementation (active)
-│   ├── memorydb/   In-memory implementation (used in tests)
-│   ├── mysql/      MySQL implementation (incomplete)
-│   └── sql/        SQLite implementation (incomplete)
+│   └── memorydb/   In-memory implementation (used in tests)
 ├── handlers/       Request handlers
 ├── interfaces/     Domain models
 ├── middlewares/    Authentication, logging and error handling
@@ -157,7 +155,6 @@ server/
 This project is in development. Known gaps:
 
 - Handlers exist for likes, listing comments and deleting comments, but they have no routes yet.
-- The MySQL and SQLite datastores are only partly implemented.
 - Passwords are hashed with one shared salt instead of one per user.
 
 ## License
